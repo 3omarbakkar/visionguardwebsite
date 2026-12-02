@@ -8,4 +8,5 @@ if (preg_match('#^/p/([A-Za-z0-9-]+)/?$#', $u, $m)) { $_GET['s'] = $m[1]; requir
 if (preg_match('#^/c/([a-z0-9-]+)/?$#', $u, $m)) { $_GET['c'] = $m[1]; require $root . '/category.php'; return true; }
 if ($u === '/sitemap.xml') { require $root . '/sitemap.php'; return true; }
 if ($u === '/') { require $root . '/index.php'; return true; }
+if (!is_file($root . $u) && !is_dir($root . $u)) { require $root . '/error404.php'; return true; }   // like ErrorDocument 404 in .htaccess
 return false;

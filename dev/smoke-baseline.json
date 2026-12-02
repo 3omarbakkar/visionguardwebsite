@@ -2,42 +2,42 @@
   "/": {
     "status": 200,
     "loc": "",
-    "hash": "914ed328bcc1"
+    "hash": "143bb1f3e081"
   },
   "/shop": {
     "status": 200,
     "loc": "",
-    "hash": "5dc3286d591c"
+    "hash": "6bfc4dce8275"
   },
   "/planner": {
     "status": 200,
     "loc": "",
-    "hash": "fbfc938a28ec"
+    "hash": "3aabd5bc1a28"
   },
   "/about": {
     "status": 200,
     "loc": "",
-    "hash": "36e3c53dbdb1"
+    "hash": "e7d161cbc423"
   },
   "/faq": {
     "status": 200,
     "loc": "",
-    "hash": "aca4bd675ab0"
+    "hash": "282efb71d3c7"
   },
   "/contact": {
     "status": 200,
     "loc": "",
-    "hash": "9188829d0177"
+    "hash": "698bd1d6844f"
   },
   "/cart": {
     "status": 200,
     "loc": "",
-    "hash": "f80de56bda61"
+    "hash": "0aa5ebc010b2"
   },
   "/account": {
     "status": 200,
     "loc": "",
-    "hash": "688efa0dc1f0"
+    "hash": "98f3471a8206"
   },
   "/category.php?c=cameras": {
     "status": 404,
@@ -117,12 +117,12 @@
   "/admin/dashboard.php": {
     "status": 200,
     "loc": "",
-    "hash": "b81b6d791b64"
+    "hash": "623ae85827f5"
   },
   "/admin/index.php": {
     "status": 200,
     "loc": "",
-    "hash": "46e6b761ae02"
+    "hash": "81ae7937ed9f"
   },
   "/admin/products.php": {
     "status": 200,
@@ -142,7 +142,7 @@
   "/admin/leads.php": {
     "status": 200,
     "loc": "",
-    "hash": "8b933b5769ab"
+    "hash": "43111a4d8012"
   },
   "/admin/customers.php": {
     "status": 200,

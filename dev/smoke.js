@@ -40,6 +40,11 @@ const normalise = (s) => s
   .replace(/\b\d{10,13}\b/g, 'N')
   // admin/index.php greets by time of day, so the baseline would flip at noon every day.
   .replace(/صباح الخير|مساء الخير/g, 'GREET')
+  // Both admin home pages print dates that move every midnight: the dashboard's chart labels ("28/11"),
+  // admin/index.php's header date ("الأربعاء 2 ديسمبر 2026") and its rotating weekday labels.
+  .replace(/<span>\d\d\/\d\d<\/span>/g, '<span>DD/MM</span>')
+  .replace(/\d{1,2} (?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) 20\d\d/g, 'LONGDATE')
+  .replace(/الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت/g, 'WEEKDAY')
   // The checkout path can contain spaces ("D:/Vision Guard/..."), so only stop at markup, quotes and
   // line breaks. PHP error text embeds this path, which made the baseline checkout-specific.
   .replace(/(?<![A-Za-z0-9])[A-Za-z]:[\\/][^<'"\n]*?\.dev-site/g, 'ROOT')

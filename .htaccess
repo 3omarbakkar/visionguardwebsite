@@ -30,6 +30,10 @@ RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
 # /admin without a trailing slash must land on the admin folder (its pages use relative redirects).
 RewriteRule ^admin$ /admin/ [R=301,L]
 
+# Anything that is not found goes to error404.php: it serves the clean URLs below by itself if the host
+# ever skips these rewrite rules, and shows a branded 404 page otherwise.
+ErrorDocument 404 /error404.php
+
 # Site pages.
 RewriteRule ^(shop|planner|about|faq|contact|cart|account)/$ /$1 [R=301,L]
 RewriteRule ^(shop|planner|about|faq|contact|cart|account)$ index.php?page=$1 [L,QSA]
