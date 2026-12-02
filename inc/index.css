@@ -99,7 +99,7 @@ aside input[type="checkbox"]:checked::after{content:"";width:5px;height:9px;bord
 .pf-chips .pf-clr{border-style:dashed;color:var(--muted)}.pf-chips .pf-clr[hidden]{display:none}
 #topbar{padding:0;font-size:13px;letter-spacing:0;white-space:normal;overflow:visible}
 #topbar .top-in{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:40px;padding-block:5px}
-#topbar .top-msgs{display:flex;align-items:center;gap:22px;min-width:0}
+#topbar .top-msgs{display:flex;align-items:center;gap:22px;min-width:0;overflow:hidden}
 #topbar .tm{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
 #topbar svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #topbar .tm+.tm::before{content:"";width:1px;height:14px;background:rgba(255,255,255,.35);margin-inline-end:15px}
@@ -111,7 +111,7 @@ aside input[type="checkbox"]:checked::after{content:"";width:5px;height:9px;bord
 #topbar .tc:focus-visible{outline:2px solid #fff;outline-offset:2px}
 html[lang=en] .t-ar{display:none}html:not([lang=en]) .t-en{display:none}
 @keyframes tmin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media(min-width:821px) and (max-width:1000px){#topbar .tm:nth-child(1),#topbar .tm:nth-child(3){display:none}}
+@media(min-width:821px) and (max-width:1180px){#topbar .tm:nth-child(1),#topbar .tm:nth-child(3){display:none}}
 #topbar .top-track{display:flex;align-items:center;gap:22px}
 #topbar .tm-clone{display:none}
 @keyframes mqL{to{transform:translateX(-50%)}}
