@@ -138,15 +138,4 @@
       });
     }).catch(function () { return false; });
   };
-
-  // 5) Optional Gemini features (hidden until the API key is configured on the server)
-  window.addEventListener('load', function () {
-    // Only load if the files are actually deployed (avoids 404 + MIME errors)
-    fetch('/chat.js', { method: 'HEAD' }).then(function (r) {
-      var ct = r.headers.get('content-type') || '';
-      if (!r.ok || ct.indexOf('javascript') < 0) return;
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/chat.css'; document.head.appendChild(l);
-      ['/chat.js', '/plan-ai.js'].forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = true; document.body.appendChild(s); });
-    }).catch(function () {});
-  });
 })();
