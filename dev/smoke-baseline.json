@@ -2,42 +2,42 @@
   "/": {
     "status": 200,
     "loc": "",
-    "hash": "2dc4b153a99a"
+    "hash": "dddf20504400"
   },
   "/shop": {
     "status": 200,
     "loc": "",
-    "hash": "1d90c4526117"
+    "hash": "72bb63d16967"
   },
   "/planner": {
     "status": 200,
     "loc": "",
-    "hash": "00984588e311"
+    "hash": "7786df634b48"
   },
   "/about": {
     "status": 200,
     "loc": "",
-    "hash": "a3f57d555947"
+    "hash": "7cc31ca78f2a"
   },
   "/faq": {
     "status": 200,
     "loc": "",
-    "hash": "857ae2838b48"
+    "hash": "6161b31f5371"
   },
   "/contact": {
     "status": 200,
     "loc": "",
-    "hash": "a2ada061473a"
+    "hash": "6d5c9b8d21d2"
   },
   "/cart": {
     "status": 200,
     "loc": "",
-    "hash": "92707ba6149d"
+    "hash": "9d6906d1580e"
   },
   "/account": {
     "status": 200,
     "loc": "",
-    "hash": "ef3b0f82dd7b"
+    "hash": "1b48fb5eb71b"
   },
   "/category.php?c=cameras": {
     "status": 404,

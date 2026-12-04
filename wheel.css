@@ -12,29 +12,35 @@
 .vgw-back.on .vgw-box{transform:none}
 .vgw-box,.vgw-box *,.vgw-box *::before,.vgw-box *::after{box-sizing:border-box}
 .vgw-side{min-width:0}
-.vgw-x{position:absolute;inset-inline-end:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:22px;line-height:1;cursor:pointer}
-.vgw-x:hover{background:rgba(255,255,255,.2)}
+.vgw-x{position:absolute;inset-inline-end:12px;top:12px;z-index:3;width:36px;height:36px;border:0;border-radius:50%;background:#e5484d;color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3);font-size:22px;line-height:1;cursor:pointer}
+.vgw-x:hover{background:#d13438}
 
-.vgw-wheel{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin-inline:auto}
-.vgw-wheel svg{width:100%;height:100%;display:block}
-.vgw-rot{transform-origin:50% 50%;transform-box:view-box}
-.vgw-pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-inline:14px solid transparent;border-top:26px solid #05b3e9;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));z-index:2}
+.vgw-wheel{position:relative;width:100%;max-width:320px;aspect-ratio:200/236;margin-inline:auto}
+.vgw-wheel svg{width:100%;height:100%;display:block;overflow:visible}
+.vgw-rot{transform-origin:100px 100px;transform-box:view-box}
+/* Rim bulbs: two groups blink in turn, faster while the wheel spins. */
+.vgw-bulb{fill:#fff;filter:drop-shadow(0 0 2.5px #9be7ff)}
+.vgw-bulb.b0{animation:vgwBulb 1.2s steps(1,end) infinite}
+.vgw-bulb.b1{animation:vgwBulb 1.2s steps(1,end) infinite .6s}
+.vgw-back.spinning .vgw-bulb.b0,.vgw-back.spinning .vgw-bulb.b1{animation-duration:.24s}
+.vgw-back.spinning .vgw-bulb.b1{animation-delay:.12s}
+@keyframes vgwBulb{0%{fill:#fff;opacity:1}50%{fill:#05b3e9;opacity:.55}}
 
 .vgw-side h2{margin:0 0 8px;font-size:28px;font-weight:900;line-height:1.2}
-.vgw-side p{margin:0 0 16px;color:#cdd6e4;font-size:15px;line-height:1.7}
+.vgw-side p{margin:0 0 16px;color:#fff;font-size:15px;line-height:1.7}
 .vgw-form{display:grid;gap:10px}
 .vgw-form input[type=tel]{width:100%;min-height:50px;padding:0 16px;border:2px solid transparent;border-radius:999px;background:#fff;color:#0f172a;font:inherit;font-size:16px;direction:ltr;text-align:center;letter-spacing:.5px}
 .vgw-form input[type=tel]:focus{outline:none;border-color:#05b3e9}
 .vgw-hp{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;border:0!important;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
-.vgw-go{min-height:50px;border:0;border-radius:999px;background:#05b3e9;color:#0b2440;font:inherit;font-weight:900;font-size:17px;cursor:pointer;transition:filter .15s}
+.vgw-go{min-height:50px;border:0;border-radius:999px;background:linear-gradient(135deg,#05b3e9,#0667a5);color:#fff;font:inherit;font-weight:900;font-size:17px;cursor:pointer;transition:filter .15s}
 .vgw-go:hover{filter:brightness(1.07)}
 .vgw-go:disabled{opacity:.6;cursor:default}
 .vgw-err{min-height:20px;margin:0;color:#fca5a5!important;font-size:13px!important}
-.vgw-fine{margin:6px 0 0!important;color:#aebbd0!important;font-size:12px!important}
+.vgw-fine{margin:6px 0 0!important;color:#e2e8f0!important;font-size:12px!important}
 
 .vgw-code{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 12px;padding:12px 14px;border:2px dashed #05b3e9;border-radius:14px;background:rgba(5,179,233,.1)}
 .vgw-code b{font-size:24px;letter-spacing:2px;direction:ltr}
-.vgw-copy{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#05b3e9;color:#0b2440;font:inherit;font-weight:800;cursor:pointer}
+.vgw-copy{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#0667a5;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .vgw-big{color:#05b3e9}
 
 @media(max-width:640px){
@@ -42,4 +48,4 @@
   .vgw-wheel{max-width:250px}
   .vgw-side h2{font-size:23px}
 }
-@media(prefers-reduced-motion:reduce){.vgw-fab svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.vgw-fab svg,.vgw-bulb.b0,.vgw-bulb.b1{animation:none}}

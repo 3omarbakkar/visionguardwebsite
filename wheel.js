@@ -43,23 +43,61 @@
   function codeLive(v) { return v && v.code && (!v.ends_at || v.ends_at >= new Date().toISOString().slice(0, 10)); }
 
   // ---- wheel drawing (SVG, 8 equal segments, segment 0 starts at the top) ----
+  // Game-show style: lit rim, shaded slices, fixed metal hub whose arrow is the pointer, and a stand.
   function wheelSvg() {
-    var cx = 100, cy = 100, r = 92, n = SEG.length, step = 360 / n, out = '';
+    var cx = 100, cy = 100, r = 84, n = SEG.length, step = 360 / n, out = '';
     function pt(deg, rad) { var a = (deg - 90) * Math.PI / 180; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; }
+    function f(v) { return v.toFixed(2); }
     for (var i = 0; i < n; i++) {
-      var a0 = i * step, a1 = a0 + step, p0 = pt(a0, r), p1 = pt(a1, r), mid = a0 + step / 2, lp = pt(mid, 60);
+      var a0 = i * step, a1 = a0 + step, p0 = pt(a0, r), p1 = pt(a1, r), mid = a0 + step / 2, lp = pt(mid, 58);
       var label = SEG[i] ? SEG[i] + '%' : t('none');
-      var fs = SEG[i] ? 15 : 10.5;
-      out += '<path d="M' + cx + ',' + cy + ' L' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + ' A' + r + ',' + r + ' 0 0 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) + ' Z" fill="' + COLORS[i] + '" stroke="#fff" stroke-width="1.2"/>';
-      out += '<text x="' + lp[0].toFixed(2) + '" y="' + lp[1].toFixed(2) + '" fill="' + INK[i] + '" font-size="' + fs + '" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(' + mid + ' ' + lp[0].toFixed(2) + ' ' + lp[1].toFixed(2) + ')" style="font-family:inherit">' + esc(label) + '</text>';
+      var fs = SEG[i] ? 15 : 10;
+      // Radial labels; on the left half turn them 180° so they never read upside down.
+      var rot = mid - 90; if (mid > 180) rot += 180;
+      out += '<path d="M' + cx + ',' + cy + ' L' + f(p0[0]) + ',' + f(p0[1]) + ' A' + r + ',' + r + ' 0 0 1 ' + f(p1[0]) + ',' + f(p1[1]) + ' Z" fill="' + COLORS[i] + '"/>';
+      out += '<text x="' + f(lp[0]) + '" y="' + f(lp[1]) + '" fill="' + INK[i] + '" font-size="' + fs + '" font-weight="900" text-anchor="middle" dominant-baseline="central" transform="rotate(' + rot + ' ' + f(lp[0]) + ' ' + f(lp[1]) + ')" style="font-family:inherit;paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="' + (INK[i] === '#fff' ? 1.2 : 0) + '">' + esc(label) + '</text>';
     }
-    var dots = '';
-    for (var d = 0; d < 16; d++) { var q = pt(d * 22.5, 96.5); dots += '<circle cx="' + q[0].toFixed(2) + '" cy="' + q[1].toFixed(2) + '" r="2.4" fill="#fff"/>'; }
-    return '<svg viewBox="0 0 200 200" aria-hidden="true">' +
-      '<circle cx="100" cy="100" r="99" fill="#1f2d47"/>' +
-      '<g class="vgw-rot">' + out + '</g>' + dots +
-      '<circle cx="100" cy="100" r="19" fill="#fff"/><circle cx="100" cy="100" r="15" fill="#0667a5"/>' +
-      '<text x="100" y="100" fill="#fff" font-size="10" font-weight="900" text-anchor="middle" dominant-baseline="central" style="font-family:inherit">VG</text></svg>';
+    // White divider lines between slices.
+    var lines = '';
+    for (var k = 0; k < n; k++) { var e = pt(k * step, r); lines += '<line x1="100" y1="100" x2="' + f(e[0]) + '" y2="' + f(e[1]) + '" stroke="#fff" stroke-width="1.6"/>'; }
+    // Rim bulbs (two alternating groups so they can blink) and small rim pegs between them.
+    var bulbs = '';
+    for (var d = 0; d < 16; d++) {
+      var q = pt(d * 22.5 + 11.25, 92);
+      bulbs += '<circle class="vgw-bulb ' + (d % 2 ? 'b1' : 'b0') + '" cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="3.3"/>';
+    }
+    return '<svg viewBox="0 0 200 236" aria-hidden="true">' +
+      '<defs>' +
+        '<linearGradient id="vgwRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a86d1"/><stop offset=".55" stop-color="#0667a5"/><stop offset="1" stop-color="#2e4160"/></linearGradient>' +
+        '<radialGradient id="vgwShade" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>' +
+        '<linearGradient id="vgwGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+        '<radialGradient id="vgwHub" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d7e6f3"/><stop offset="1" stop-color="#8fb0cc"/></radialGradient>' +
+        '<linearGradient id="vgwStand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a86d1"/><stop offset="1" stop-color="#0b3f66"/></linearGradient>' +
+      '</defs>' +
+      // stand + floor shadow
+      '<ellipse cx="100" cy="228" rx="58" ry="6" fill="#000" opacity=".28"/>' +
+      '<path d="M84 176 L116 176 L128 214 L72 214 Z" fill="url(#vgwStand)"/>' +
+      '<rect x="58" y="210" width="84" height="14" rx="5" fill="url(#vgwStand)"/>' +
+      '<rect x="58" y="210" width="84" height="4" rx="2" fill="#fff" opacity=".18"/>' +
+      // rim
+      '<circle cx="100" cy="100" r="99" fill="url(#vgwRim)"/>' +
+      '<circle cx="100" cy="100" r="99" fill="none" stroke="#0b3f66" stroke-width="1.5"/>' +
+      '<circle cx="100" cy="100" r="86.5" fill="#0b2440"/>' +
+      bulbs +
+      // spinning face
+      '<g class="vgw-rot">' + out + lines +
+        '<circle cx="100" cy="100" r="30" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>' +
+      '</g>' +
+      // fixed lighting over the face
+      '<circle cx="100" cy="100" r="' + r + '" fill="url(#vgwShade)" pointer-events="none"/>' +
+      '<path d="M16 100 A84 84 0 0 1 184 100 Z" fill="url(#vgwGloss)" pointer-events="none"/>' +
+      // hub with built-in pointer (does not spin)
+      '<path d="M100 44 L112 84 L88 84 Z" fill="url(#vgwHub)" stroke="#0b3f66" stroke-width="1.2" stroke-linejoin="round" filter="drop-shadow(0 2px 2px rgba(0,0,0,.35))"/>' +
+      '<circle cx="100" cy="100" r="22" fill="url(#vgwHub)" stroke="#0b3f66" stroke-width="1.5"/>' +
+      '<circle cx="100" cy="100" r="15" fill="#0667a5"/>' +
+      '<circle cx="100" cy="100" r="15" fill="url(#vgwGloss)"/>' +
+      '<text x="100" y="100.5" fill="#fff" font-size="10" font-weight="900" text-anchor="middle" dominant-baseline="central" style="font-family:inherit">VG</text>' +
+      '</svg>';
   }
 
   var back = null, rotNow = 0, lastFocus = null;
@@ -115,7 +153,7 @@
     back.className = 'vgw-back';
     back.innerHTML = '<div class="vgw-box" role="dialog" aria-modal="true" aria-labelledby="vgwTitle">' +
       '<button type="button" class="vgw-x" aria-label="' + esc(t('close')) + '">×</button>' +
-      '<div class="vgw-wheel"><span class="vgw-pin"></span>' + wheelSvg() + '</div>' +
+      '<div class="vgw-wheel">' + wheelSvg() + '</div>' +
       '<div class="vgw-side"></div></div>';
     document.body.appendChild(back);
     document.documentElement.style.overflow = 'hidden';
@@ -155,6 +193,8 @@
           var target = rotNow - (rotNow % 360) + 360 * (reduce ? 1 : 6) + restAngle(v.segment) + jitter;
           var ms = reduce ? 600 : 5200;
           setRot(target, ms);
+          back.classList.add('spinning');
+          setTimeout(function () { if (back) back.classList.remove('spinning'); }, ms);
           rotNow = target;
           setTimeout(function () { if (back) showResult(v, !!res.again); }, ms + 250);
         })
