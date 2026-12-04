@@ -15,10 +15,16 @@
 .vgw-x{position:absolute;inset-inline-end:12px;top:12px;z-index:3;width:36px;height:36px;border:0;border-radius:50%;background:#e5484d;color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3);font-size:22px;line-height:1;cursor:pointer}
 .vgw-x:hover{background:#d13438}
 
-.vgw-wheel{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin-inline:auto}
-.vgw-wheel svg{width:100%;height:100%;display:block}
-.vgw-rot{transform-origin:50% 50%;transform-box:view-box}
-.vgw-pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-inline:14px solid transparent;border-top:26px solid #05b3e9;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));z-index:2}
+.vgw-wheel{position:relative;width:100%;max-width:320px;aspect-ratio:200/236;margin-inline:auto}
+.vgw-wheel svg{width:100%;height:100%;display:block;overflow:visible}
+.vgw-rot{transform-origin:100px 100px;transform-box:view-box}
+/* Rim bulbs: two groups blink in turn, faster while the wheel spins. */
+.vgw-bulb{fill:#fff;filter:drop-shadow(0 0 2.5px #9be7ff)}
+.vgw-bulb.b0{animation:vgwBulb 1.2s steps(1,end) infinite}
+.vgw-bulb.b1{animation:vgwBulb 1.2s steps(1,end) infinite .6s}
+.vgw-back.spinning .vgw-bulb.b0,.vgw-back.spinning .vgw-bulb.b1{animation-duration:.24s}
+.vgw-back.spinning .vgw-bulb.b1{animation-delay:.12s}
+@keyframes vgwBulb{0%{fill:#fff;opacity:1}50%{fill:#05b3e9;opacity:.55}}
 
 .vgw-side h2{margin:0 0 8px;font-size:28px;font-weight:900;line-height:1.2}
 .vgw-side p{margin:0 0 16px;color:#fff;font-size:15px;line-height:1.7}
@@ -42,4 +48,4 @@
   .vgw-wheel{max-width:250px}
   .vgw-side h2{font-size:23px}
 }
-@media(prefers-reduced-motion:reduce){.vgw-fab svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.vgw-fab svg,.vgw-bulb.b0,.vgw-bulb.b1{animation:none}}
