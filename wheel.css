@@ -25,7 +25,7 @@
 .vgw-form{display:grid;gap:10px}
 .vgw-form input[type=tel]{width:100%;min-height:50px;padding:0 16px;border:2px solid transparent;border-radius:999px;background:#fff;color:#0f172a;font:inherit;font-size:16px;direction:ltr;text-align:center;letter-spacing:.5px}
 .vgw-form input[type=tel]:focus{outline:none;border-color:#38bdf8}
-.vgw-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.vgw-hp{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;border:0!important;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
 .vgw-go{min-height:50px;border:0;border-radius:999px;background:#84cc16;color:#14210a;font:inherit;font-weight:900;font-size:17px;cursor:pointer;transition:filter .15s}
 .vgw-go:hover{filter:brightness(1.07)}
 .vgw-go:disabled{opacity:.6;cursor:default}
