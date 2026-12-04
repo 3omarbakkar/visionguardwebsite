@@ -14,7 +14,7 @@
     fab:    ['جرّب حظك', 'Spin & win'],
     title:  ['جرّب حظك!', 'Feeling lucky?'],
     lead:   ['اكتب رقم موبايلك ولفّ العجلة، واكسب كود خصم على طلبك الجاي.', 'Enter your mobile number and spin to win a discount on your next order.'],
-    ph:     ['رقم الموبايل 01xxxxxxxxx', 'Mobile number 01xxxxxxxxx'],
+    ph:     ['رقم الموبايل', 'Mobile number'],
     go:     ['لفّ العجلة', 'Spin the wheel'],
     fine:   ['لفّة واحدة لكل رقم. الكود يُستخدم مرة واحدة خلال 7 أيام.', 'One spin per number. The code is single use and lasts 7 days.'],
     none:   ['حظ أوفر', 'No luck'],
@@ -99,7 +99,7 @@
   function formHtml() {
     return '<h2 id="vgwTitle">' + esc(t('title')) + '</h2><p>' + esc(t('lead')) + '</p>' +
       '<form class="vgw-form" novalidate>' +
-      '<input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="' + esc(t('ph')) + '" aria-label="' + esc(t('ph')) + '" required>' +
+      '<input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="01xxxxxxxxx" aria-label="' + esc(t('ph')) + '" required>' +
       '<input class="vgw-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<button class="vgw-go" type="submit">' + esc(t('go')) + '</button>' +
       '<p class="vgw-err" role="alert"></p>' +
