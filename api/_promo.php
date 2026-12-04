@@ -12,8 +12,9 @@ function vg_promo_percent($pdo, $code) {
     return $row ? max(0, min(90, (int)$row['percent'])) : 0;
 }
 
-/** Codes currently live, for the home banner. Returns null when none. */
+/** Codes currently live, for the home banner. Returns null when none.
+ *  Personal spin-wheel codes (prefix SPIN, single use) are never shown publicly. */
 function vg_promo_live($pdo) {
-    $row = $pdo->query('SELECT code, percent FROM vg_promo_codes WHERE active = 1 AND (ends_at IS NULL OR ends_at >= CURDATE()) AND (max_uses IS NULL OR used_count < max_uses) ORDER BY percent DESC, code LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    $row = $pdo->query('SELECT code, percent FROM vg_promo_codes WHERE code NOT LIKE \'SPIN%\' AND active = 1 AND (ends_at IS NULL OR ends_at >= CURDATE()) AND (max_uses IS NULL OR used_count < max_uses) ORDER BY percent DESC, code LIMIT 1')->fetch(PDO::FETCH_ASSOC);
     return $row ?: null;
 }

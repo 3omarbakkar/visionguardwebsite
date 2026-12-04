@@ -138,4 +138,10 @@
       });
     }).catch(function () { return false; });
   };
+
+  // 5) Spin-to-win wheel (button only; never opens on its own)
+  (function () {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/wheel.css?v=1'; document.head.appendChild(l);
+    var s = document.createElement('script'); s.src = '/wheel.js?v=1'; s.defer = true; document.head.appendChild(s);
+  })();
 })();
