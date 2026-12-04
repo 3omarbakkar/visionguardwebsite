@@ -7,7 +7,9 @@
   var KEY = 'vg-spin';
   // Must match the segment order in api/wheel.php.
   var SEG = [5, 0, 7, 10, 5, 15, 7, 0];
-  var COLORS = ['#1d4ed8', '#60a5fa', '#1e40af', '#3b82f6', '#1d4ed8', '#f59e0b', '#1e40af', '#60a5fa'];
+  // Site palette: brand #0667a5, accent #05b3e9, navy #2e4160 / #3d5279. The 15% slice is white to stand out.
+  var COLORS = ['#0667a5', '#3d5279', '#0589c4', '#2e4160', '#0667a5', '#ffffff', '#0589c4', '#3d5279'];
+  var INK    = ['#fff', '#fff', '#fff', '#fff', '#fff', '#0667a5', '#fff', '#fff'];
 
   function ar() { return (document.documentElement.lang || 'ar').indexOf('en') !== 0; }
   var T = {
@@ -49,14 +51,14 @@
       var label = SEG[i] ? SEG[i] + '%' : t('none');
       var fs = SEG[i] ? 15 : 10.5;
       out += '<path d="M' + cx + ',' + cy + ' L' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + ' A' + r + ',' + r + ' 0 0 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) + ' Z" fill="' + COLORS[i] + '" stroke="#fff" stroke-width="1.2"/>';
-      out += '<text x="' + lp[0].toFixed(2) + '" y="' + lp[1].toFixed(2) + '" fill="#fff" font-size="' + fs + '" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(' + mid + ' ' + lp[0].toFixed(2) + ' ' + lp[1].toFixed(2) + ')" style="font-family:inherit">' + esc(label) + '</text>';
+      out += '<text x="' + lp[0].toFixed(2) + '" y="' + lp[1].toFixed(2) + '" fill="' + INK[i] + '" font-size="' + fs + '" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(' + mid + ' ' + lp[0].toFixed(2) + ' ' + lp[1].toFixed(2) + ')" style="font-family:inherit">' + esc(label) + '</text>';
     }
     var dots = '';
     for (var d = 0; d < 16; d++) { var q = pt(d * 22.5, 96.5); dots += '<circle cx="' + q[0].toFixed(2) + '" cy="' + q[1].toFixed(2) + '" r="2.4" fill="#fff"/>'; }
     return '<svg viewBox="0 0 200 200" aria-hidden="true">' +
-      '<circle cx="100" cy="100" r="99" fill="#0f1b33"/>' +
+      '<circle cx="100" cy="100" r="99" fill="#1f2d47"/>' +
       '<g class="vgw-rot">' + out + '</g>' + dots +
-      '<circle cx="100" cy="100" r="19" fill="#fff"/><circle cx="100" cy="100" r="15" fill="#1e2a44"/>' +
+      '<circle cx="100" cy="100" r="19" fill="#fff"/><circle cx="100" cy="100" r="15" fill="#0667a5"/>' +
       '<text x="100" y="100" fill="#fff" font-size="10" font-weight="900" text-anchor="middle" dominant-baseline="central" style="font-family:inherit">VG</text></svg>';
   }
 
