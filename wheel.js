@@ -52,8 +52,10 @@
       var a0 = i * step, a1 = a0 + step, p0 = pt(a0, r), p1 = pt(a1, r), mid = a0 + step / 2, lp = pt(mid, 58);
       var label = SEG[i] ? SEG[i] + '%' : t('none');
       var fs = SEG[i] ? 15 : 10;
+      // Radial labels; on the left half turn them 180° so they never read upside down.
+      var rot = mid - 90; if (mid > 180) rot += 180;
       out += '<path d="M' + cx + ',' + cy + ' L' + f(p0[0]) + ',' + f(p0[1]) + ' A' + r + ',' + r + ' 0 0 1 ' + f(p1[0]) + ',' + f(p1[1]) + ' Z" fill="' + COLORS[i] + '"/>';
-      out += '<text x="' + f(lp[0]) + '" y="' + f(lp[1]) + '" fill="' + INK[i] + '" font-size="' + fs + '" font-weight="900" text-anchor="middle" dominant-baseline="central" transform="rotate(' + (mid - 90) + ' ' + f(lp[0]) + ' ' + f(lp[1]) + ')" style="font-family:inherit;paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="' + (INK[i] === '#fff' ? 1.2 : 0) + '">' + esc(label) + '</text>';
+      out += '<text x="' + f(lp[0]) + '" y="' + f(lp[1]) + '" fill="' + INK[i] + '" font-size="' + fs + '" font-weight="900" text-anchor="middle" dominant-baseline="central" transform="rotate(' + rot + ' ' + f(lp[0]) + ' ' + f(lp[1]) + ')" style="font-family:inherit;paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="' + (INK[i] === '#fff' ? 1.2 : 0) + '">' + esc(label) + '</text>';
     }
     // White divider lines between slices.
     var lines = '';
