@@ -73,6 +73,8 @@ if ($action === 'request') {
     $c = $pdo->prepare('SELECT id FROM customers WHERE email = ? LIMIT 1');
     $c->execute([$phone]);
     $customerId = (int)($c->fetchColumn() ?: 0);
+    // Suspended accounts get no reset email; the answer stays the same as for an unknown email.
+    if ($customerId > 0 && vg_cust_is_blocked($pdo, $customerId)) $customerId = 0;
 
     if ($customerId > 0) {
         // Cooldown: never send more than one email per minute per account.
@@ -141,6 +143,7 @@ $cust = $pdo->prepare('SELECT id, name, phone, email FROM customers WHERE id = ?
 $cust->execute([(int)$row['customer_id']]);
 $me = $cust->fetch(PDO::FETCH_ASSOC);
 if (!$me) vg_pr_out(['ok' => false, 'error' => 'server_error'], 500);
+if (vg_cust_is_blocked($pdo, (int)$me['id'])) vg_pr_out(['ok' => false, 'error' => 'account_blocked'], 403);
 
 session_regenerate_id(true);
 $_SESSION = ['cid' => (int)$me['id']];

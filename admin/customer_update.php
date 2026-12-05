@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/perms.php'; require_perm('customers_manage');
 require_once __DIR__ . '/includes/trash.php';
+require_once dirname(__DIR__) . '/api/_cust_block.php';
 
 $id = 0;
 $action = '';
@@ -33,6 +34,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         flash_set('تم حفظ بيانات العميل.');
                     }
                 }
+            } elseif ($action === 'block' || $action === 'unblock') {
+                // Suspend / re-enable the account. Nothing is deleted; orders and data stay.
+                if (!vg_cust_blocked_ensure($pdo)) {
+                    flash_set('مقدرتش أجهّز خاصية الإيقاف في قاعدة البيانات. جرّب تاني.');
+                } else {
+                    $on = $action === 'block' ? 1 : 0;
+                    $pdo->prepare('UPDATE customers SET blocked = ? WHERE id = ?')->execute([$on, $id]);
+                    flash_set($on ? 'اتوقف حساب العميل. مش هيقدر يدخل ولا يطلب لحد ما تفعّله.' : 'اتفعّل حساب العميل تاني.');
+                }
             } elseif ($action === 'delete') {
                 unset($c['pass_hash']);
                 vg_trash_put('customer', $id, $c);
@@ -51,5 +61,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-header('Location: customers.php' . ($id > 0 && $action === 'update' ? '?id=' . $id : ''));
+header('Location: customers.php' . ($id > 0 && in_array($action, ['update', 'block', 'unblock'], true) ? '?id=' . $id : ''));
 exit;
