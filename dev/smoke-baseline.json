@@ -179,6 +179,11 @@
     "loc": "",
     "hash": "da39a3ee5e6b"
   },
+  "/admin/wheel.php": {
+    "status": 200,
+    "loc": "",
+    "hash": "0b584b8c2156"
+  },
   "/admin/settings.php": {
     "status": 200,
     "loc": "",
