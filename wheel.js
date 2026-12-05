@@ -5,11 +5,21 @@
   if (window.__vgWheel) return; window.__vgWheel = 1;
 
   var KEY = 'vg-spin';
-  // Must match the segment order in api/wheel.php.
+  // Percent on each of the 8 slices, in api/wheel.php order (0 = no luck). Defaults until the server answers.
   var SEG = [5, 0, 7, 10, 5, 15, 7, 0];
-  // Site palette: brand #0667a5, accent #05b3e9, navy #2e4160 / #3d5279. The 15% slice is white to stand out.
-  var COLORS = ['#0667a5', '#3d5279', '#0589c4', '#2e4160', '#0667a5', '#ffffff', '#0589c4', '#3d5279'];
-  var INK    = ['#fff', '#fff', '#fff', '#fff', '#fff', '#0667a5', '#fff', '#fff'];
+  // Site palette: brand #0667a5, accent #05b3e9, navy #2e4160 / #3d5279. The biggest prize is white so it stands out.
+  var BASE = ['0667a5', '3d5279', '0589c4', '2e4160', '0667a5', '3d5279', '0589c4', '2e4160'];
+  var COLORS = [], INK = [];
+  function paint() {
+    var top = Math.max.apply(null, SEG), done = false;
+    for (var i = 0; i < SEG.length; i++) {
+      var hot = !done && top > 0 && SEG[i] === top;
+      if (hot) done = true;
+      COLORS[i] = hot ? '#ffffff' : '#' + BASE[i];
+      INK[i] = hot ? '#0667a5' : '#fff';
+    }
+  }
+  paint();
 
   function ar() { return (document.documentElement.lang || 'ar').indexOf('en') !== 0; }
   var T = {
@@ -22,6 +32,7 @@
     none:   ['حظ أوفر', 'No luck'],
     badPh:  ['اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).', 'Please enter a valid Egyptian mobile number (11 digits, starts with 01).'],
     many:   ['محاولات كتير من نفس الشبكة النهارده. جرّب بكرة.', 'Too many spins from this network today. Try again tomorrow.'],
+    closed: ['العجلة مقفولة دلوقتي. تابعنا قريب 🎁', 'The wheel is closed right now. Check back soon 🎁'],
     fail:   ['حصلت مشكلة. جرّب تاني بعد شوية.', 'Something went wrong. Please try again shortly.'],
     win:    ['مبروك! كسبت خصم', 'You won'],
     off:    ['', ' off'],
@@ -183,7 +194,7 @@
         .then(function (res) {
           if (!res || res.ok !== true) {
             btn.disabled = false;
-            err.textContent = res && res.error === 'bad_phone' ? t('badPh') : res && res.error === 'too_many' ? t('many') : t('fail');
+            err.textContent = res && res.error === 'bad_phone' ? t('badPh') : res && res.error === 'too_many' ? t('many') : res && res.error === 'closed' ? t('closed') : t('fail');
             return;
           }
           var v = { segment: +res.segment, percent: +res.percent, code: res.code || null, ends_at: res.ends_at || null };
@@ -242,7 +253,17 @@
       .observe(document.body, { childList: true, subtree: true });
   }
 
-  function start() { fab(); prefill(); }
+  // Ask the server whether the wheel is on and what each slice shows; show nothing if it is off or unreachable.
+  function start() {
+    fetch('/api/wheel.php?config=1', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        if (!c || c.ok !== true || !c.enabled) { if (load()) prefill(); return; }
+        if (c.percents && c.percents.length === SEG.length) { SEG = c.percents.map(function (n) { return +n || 0; }); paint(); }
+        fab(); prefill();
+      })
+      .catch(function () {});
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.vgWheelOpen = open;
 })();

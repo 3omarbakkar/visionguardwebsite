@@ -13,18 +13,15 @@ function vg_wheel_out(array $body, int $status = 200): void {
     exit;
 }
 
-// Prize table. Weights are relative; segment indexes match the wheel drawn in /wheel.js.
-// Segments: 0:5%  1:none  2:7%  3:10%  4:5%  5:15%  6:7%  7:none
-const VG_WHEEL_PRIZES = [
-    ['percent' => 5,  'weight' => 35, 'segments' => [0, 4]],
-    ['percent' => 7,  'weight' => 25, 'segments' => [2, 6]],
-    ['percent' => 10, 'weight' => 20, 'segments' => [3]],
-    ['percent' => 15, 'weight' => 5,  'segments' => [5]],
-    ['percent' => 0,  'weight' => 15, 'segments' => [1, 7]],
-];
+require_once __DIR__ . '/_wheel_cfg.php';
 const VG_WHEEL_CODE_DAYS = 7;
 const VG_WHEEL_IP_PER_DAY = 3;
 
+// Public wheel settings: is it on, and what is printed on each of the 8 slices (percent only; weights stay private).
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['config'])) {
+    try { $cfg = vg_wheel_config(db()); } catch (Throwable $e) { $cfg = ['enabled' => false, 'segments' => VG_WHEEL_DEFAULT_SEGMENTS]; }
+    vg_wheel_out(['ok' => true, 'enabled' => $cfg['enabled'], 'percents' => array_map(function ($s) { return $s['percent']; }, $cfg['segments'])]);
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') vg_wheel_out(['ok' => false, 'error' => 'method_not_allowed'], 405);
 
 // Same-origin only (same rule as api/customer.php).
@@ -82,13 +79,17 @@ try {
     $s->execute([$ipHash]);
     if ((int)$s->fetchColumn() >= VG_WHEEL_IP_PER_DAY) vg_wheel_out(['ok' => false, 'error' => 'too_many'], 429);
 
-    // Weighted draw on the server.
-    $total = array_sum(array_column(VG_WHEEL_PRIZES, 'weight'));
+    // Switched off in the admin panel: nobody gets a new spin (people who already spun still see their result above).
+    $cfg = vg_wheel_config($pdo);
+    if (!$cfg['enabled']) vg_wheel_out(['ok' => false, 'error' => 'closed'], 403);
+
+    // Weighted draw on the server: each of the 8 slices has its own weight.
+    $segments = $cfg['segments'];
+    $total = 0; foreach ($segments as $s) $total += $s['weight'];
     $roll = random_int(1, $total);
-    $prize = VG_WHEEL_PRIZES[count(VG_WHEEL_PRIZES) - 1];
-    foreach (VG_WHEEL_PRIZES as $p) { if (($roll -= $p['weight']) <= 0) { $prize = $p; break; } }
-    $segment = $prize['segments'][random_int(0, count($prize['segments']) - 1)];
-    $percent = (int)$prize['percent'];
+    $segment = count($segments) - 1;
+    foreach ($segments as $i => $s) { if (($roll -= $s['weight']) <= 0) { $segment = $i; break; } }
+    $percent = (int)$segments[$segment]['percent'];
 
     $pdo->beginTransaction();
     $code = null; $endsAt = null;

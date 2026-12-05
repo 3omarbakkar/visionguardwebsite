@@ -2,6 +2,7 @@
 // Spin-to-win results: who spun, what they won, and whether the code was used.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/perms.php'; require_perm('products');
+require_once dirname(__DIR__) . '/api/_wheel_cfg.php';
 
 function vgw_h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function vgw_wa($phone, $text = '') {
@@ -10,6 +11,43 @@ function vgw_wa($phone, $text = '') {
     return 'https://wa.me/20' . $p . ($text !== '' ? '?text=' . rawurlencode($text) : '');
 }
 date_default_timezone_set('Africa/Cairo');
+
+// ---- controls: switch the wheel on/off and edit what each slice gives ----
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $act = $_POST['act'] ?? '';
+    try {
+        $pdo = db();
+        $cur = vg_wheel_config($pdo);
+        if ($act === 'toggle') {
+            $on = !empty($_POST['enabled']);
+            vg_wheel_save($pdo, $on, $cur['segments']);
+            flash_set($on ? 'اتفتحت عجلة الحظ على الموقع.' : 'اتقفلت عجلة الحظ. الزرار اختفى من الموقع ومحدش هياخد لفّة جديدة.', 'success');
+        } elseif ($act === 'prizes') {
+            $seg = [];
+            for ($i = 0; $i < VG_WHEEL_SLICES; $i++) {
+                $p = trim((string)($_POST['percent'][$i] ?? '')); $w = trim((string)($_POST['weight'][$i] ?? ''));
+                if (!ctype_digit($p) || !ctype_digit($w)) { $seg = null; break; }
+                $seg[] = ['percent' => (int)$p, 'weight' => (int)$w];
+            }
+            if (!vg_wheel_valid($seg)) {
+                flash_set('راجع الأرقام: الخصم من 0 إلى 50، والفرصة من 0 إلى 1000، ولازم فرصة واحدة على الأقل أكبر من صفر.', 'error');
+            } else {
+                vg_wheel_save($pdo, $cur['enabled'], $seg);
+                flash_set('اتحفظت الجوايز. العجلة على الموقع هتتغيّر في ثواني.', 'success');
+            }
+        } elseif ($act === 'reset') {
+            vg_wheel_save($pdo, $cur['enabled'], VG_WHEEL_DEFAULT_SEGMENTS);
+            flash_set('رجّعت الجوايز للوضع الأصلي.', 'success');
+        }
+    } catch (Throwable $e) {
+        error_log('Vision Guard admin wheel save failed: ' . $e->getMessage());
+        flash_set('حصلت مشكلة وقت الحفظ. جرّب تاني.', 'error');
+    }
+    header('Location: wheel.php');
+    exit;
+}
+try { $wcfg = vg_wheel_config(db()); } catch (Throwable $e) { $wcfg = ['enabled' => true, 'segments' => VG_WHEEL_DEFAULT_SEGMENTS]; }
 
 $filter = (string)($_GET['f'] ?? 'all');
 if (!in_array($filter, ['all', 'open', 'used', 'none'], true)) $filter = 'all';
@@ -76,12 +114,64 @@ require __DIR__ . '/includes/layout_top.php';
 .wh-wa:focus-visible,.wh-tabs a:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .wh-tbl{width:100%;overflow-x:auto}
 .wh-tbl td,.wh-tbl th{white-space:nowrap}
+.wh-ctl{margin-bottom:16px}
+.wh-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.wh-num{width:96px;min-height:38px;padding:0 10px;text-align:center;font:inherit}
+.wh-sw{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.wh-sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.wh-knob{width:56px;height:30px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .2s}
+.wh-knob::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .2s}
+.wh-sw input:checked+.wh-knob{background:#0667a5}
+.wh-sw input:checked+.wh-knob::after{inset-inline-start:29px}
+.wh-sw input:focus-visible+.wh-knob{outline:2px solid #1d4ed8;outline-offset:3px}
+.wh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* The admin theme makes th sticky; inside this scrolling wrapper that pins the header over the first row. */
 .wh-tbl th{position:static}
 @media(max-width:560px){.wh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-kpi .vl{font-size:20px}}
 html[data-theme=dark] .wh-kpi,html[data-theme=dark] .wh-tabs a:not(.on){background:transparent;border-color:rgba(255,255,255,.14);color:inherit}
 html[data-theme=dark] .wh-kpi .vl{color:inherit}
 </style>
+
+<div class="card wh-ctl">
+  <form method="post" class="wh-row">
+    <?= csrf_field() ?>
+    <input type="hidden" name="act" value="toggle">
+    <div>
+      <h3 style="margin:0">حالة العجلة على الموقع: <span class="wh-st <?= $wcfg['enabled'] ? 'open' : 'exp' ?>"><?= $wcfg['enabled'] ? 'شغّالة' : 'مقفولة' ?></span></h3>
+      <p class="muted" style="margin:4px 0 0"><?= $wcfg['enabled'] ? 'زرار «جرّب حظك» ظاهر للزوار.' : 'الزرار مخفي ومحدش يقدر يلفّ. اللي لفّ قبل كده بيشوف أكواده عادي.' ?></p>
+    </div>
+    <label class="wh-sw"><input type="checkbox" name="enabled" value="1" <?= $wcfg['enabled'] ? 'checked' : '' ?> onchange="this.form.submit()"><span class="wh-knob"></span><span class="wh-sr"><?= $wcfg['enabled'] ? 'إيقاف العجلة' : 'تشغيل العجلة' ?></span></label>
+  </form>
+</div>
+
+<div class="card wh-ctl">
+  <h3 style="margin-top:0">الجوايز ونسبها</h3>
+  <p class="muted" style="margin-top:0">العجلة فيها ٨ شرايح. اكتب لكل شريحة نسبة الخصم (٠ يعني «حظ أوفر») وفرصة إنها تطلع. الفرصة رقم نسبي: شريحة فرصتها ٤٠ أكبر من اللي فرصتها ٢٠ بمرتين. الأرقام دي بتتغيّر على الموقع بعد الحفظ.</p>
+  <?php $wsum = 0; foreach ($wcfg['segments'] as $s) $wsum += $s['weight']; ?>
+  <form method="post">
+    <?= csrf_field() ?>
+    <input type="hidden" name="act" value="prizes">
+    <div class="wh-tbl">
+    <table>
+      <thead><tr><th>الشريحة</th><th>نسبة الخصم %</th><th>الفرصة</th><th>احتمال الطلوع</th></tr></thead>
+      <tbody>
+      <?php foreach ($wcfg['segments'] as $i => $s): ?>
+        <tr>
+          <td><?= $i + 1 ?></td>
+          <td><input type="number" class="wh-num" name="percent[<?= $i ?>]" min="0" max="50" step="1" value="<?= (int)$s['percent'] ?>" required aria-label="نسبة خصم الشريحة <?= $i + 1 ?>"></td>
+          <td><input type="number" class="wh-num" name="weight[<?= $i ?>]" min="0" max="1000" step="1" value="<?= (int)$s['weight'] ?>" required aria-label="فرصة الشريحة <?= $i + 1 ?>"></td>
+          <td><?= $wsum > 0 ? round($s['weight'] * 100 / $wsum, 1) : 0 ?>% <?= $s['percent'] > 0 ? '· خصم ' . (int)$s['percent'] . '%' : '· حظ أوفر' ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
+      <button class="btn" type="submit">حفظ الجوايز</button>
+      <button class="btn secondary" type="submit" name="act" value="reset" onclick="return confirm('ترجّع الجوايز للوضع الأصلي؟')">رجّع الأصلي</button>
+    </div>
+  </form>
+</div>
 
 <?php if (!$ready): ?>
 <div class="card"><p class="muted">لسه محدش لفّ العجلة. أول ما حد يلفّ من الموقع، النتايج هتظهر هنا.</p></div>
