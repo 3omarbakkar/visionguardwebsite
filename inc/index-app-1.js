@@ -853,6 +853,10 @@ if(!VGC){vgAuth(function(){placeOrder()});return}
 if(VGC.needs_email){vgAddEmail(function(){placeOrder()});return}
  var digits=(CPH||'').replace(/\D/g,'');
  if(!CN||!CN.trim()||digits.length<8||!CA||!CA.trim()||['cod','instapay','ewallet'].indexOf(PM)<0){CERR=true;cartUI();return}
+ // Same rule the server applies (api/lead.php): tell the customer now instead of after a failed round trip.
+ var eg=digits.indexOf('0020')===0?digits.slice(4):(digits.indexOf('20')===0&&digits.length===12?digits.slice(2):digits);
+ if(eg.length===10&&eg.charAt(0)==='1')eg='0'+eg;
+ if(!/^01[0125][0-9]{8}$/.test(eg)){CERR=true;cartUI();alert(L=='ar'?'رقم الموبايل غير صحيح. اكتب رقم موبايل مصري من 11 رقم يبدأ بـ 01 (مثال 01012345678).':'The mobile number is not valid. Enter an Egyptian mobile number of 11 digits starting with 01 (e.g. 01012345678).');return}
  CERR=false;
  var items=[];
  for(var k in CART){var p=P[k];items.push({id:p?parseInt(String(p.id).replace(/^p/,''),10):0,qty:CART[k]})}
@@ -861,7 +865,7 @@ if(VGC.needs_email){vgAddEmail(function(){placeOrder()});return}
  window.__po=1;
  sendLead({type:'order',name:CN,phone:CPH,message:(L=='ar'?'العنوان: ':'Address: ')+CA,cart:items,total:tot,payment_method:PM,promo:(ePct()>0&&PP>0)?PROMO:''}).then(function(res){
   window.__po=0;
-   if(!res||res.ok!==true||!res.id){var em=res&&res.error;if(em==='login_required'){VGC=null;vgUpd();vgAuth(function(){placeOrder()});return}if(em==='email_required'){vgAddEmail(function(){placeOrder()});return}alert(em==='product_out_of_stock'?(L=='ar'?'في منتج خلص من المخزون. حدّث الصفحة وراجع السلة.':'An item just went out of stock. Refresh the page and review your cart.'):em==='insufficient_stock'?(L=='ar'?'الكمية المطلوبة أكبر من المتاح. عدّل الكمية في السلة.':'The requested quantity is larger than the available stock. Please reduce it.'):em==='invalid_promo'?(L=='ar'?'كود الخصم ده مش صالح أو منتهي. شيله وحاول تاني.':'This promo code is not valid or has expired. Remove it and try again.'):(L=='ar'?'لم نتمكن من حفظ الطلب. السلة ما زالت محفوظة، حاول مرة أخرى.':'We could not save your order. Your cart is still saved. Please try again.'));return}
+   if(!res||res.ok!==true||!res.id){var em=res&&res.error;if(em==='login_required'){VGC=null;vgUpd();vgAuth(function(){placeOrder()});return}if(em==='email_required'){vgAddEmail(function(){placeOrder()});return}alert(em==='product_out_of_stock'?(L=='ar'?'في منتج خلص من المخزون. حدّث الصفحة وراجع السلة.':'An item just went out of stock. Refresh the page and review your cart.'):em==='insufficient_stock'?(L=='ar'?'الكمية المطلوبة أكبر من المتاح. عدّل الكمية في السلة.':'The requested quantity is larger than the available stock. Please reduce it.'):em==='invalid_promo'?(L=='ar'?'كود الخصم ده مش صالح أو منتهي. شيله وحاول تاني.':'This promo code is not valid or has expired. Remove it and try again.'):em==='bad_phone'?(L=='ar'?'رقم الموبايل غير صحيح. اكتب رقم موبايل مصري من 11 رقم يبدأ بـ 01 (مثال 01012345678).':'The mobile number is not valid. Enter an Egyptian mobile number of 11 digits starting with 01 (e.g. 01012345678).'):em==='too_many_requests'?(L=='ar'?'محاولات كتير في وقت قصير. استنى شوية وحاول تاني، أو كلّمنا على واتساب ونسجّل طلبك.':'Too many attempts in a short time. Please wait a little and try again, or message us on WhatsApp and we will place your order.'):(L=='ar'?'لم نتمكن من حفظ الطلب. السلة ما زالت محفوظة، حاول مرة أخرى.':'We could not save your order. Your cart is still saved. Please try again.'));return}
   var confirmedTotal=(typeof res.total==='number'?res.total:tot),confirmedItems=res.items||items;
   msg=(L=='ar'?'مرحبًا Vision Guard، تم تسجيل طلبي رقم #':'Hello Vision Guard, my order #')+res.id+'\n';
   confirmedItems.forEach(function(it,i){msg+=(i+1)+') '+(L=='ar'?(it.name||it.name_en||'منتج'):(it.name_en||it.name||'Product'))+' × '+it.qty+' — '+N(it.line_total||0)+' '+T('egp')+'\n'});
