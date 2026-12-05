@@ -560,6 +560,7 @@ $vgRole = is_array($admin) ? ($admin['role'] ?? 'admin') : '';
 $vgActive = $active ?? '';
 $vgIcons = [
   'tag' => 'M3 12V4h8l10 10-8 8zM7.5 8v.01',
+  'gift' => 'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z',
   'receipt' => 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   'idcard' => 'M3 6h18v12H3zM8 12h.01M6.5 15.5c.5-1.5 3.5-1.5 4 0M14 10h4M14 14h3',
   'stack' => 'M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5',
@@ -607,6 +608,7 @@ if ($admin): ?>
       can('leads') ? $vgLink('leads.php', 'leads', 'الطلبات والرسائل', 'receipt') : '',
       can('customers') ? $vgLink('customers.php', 'customers', 'العملاء', 'idcard') : '',
       can('products') ? $vgLink('discounts.php', 'discounts', 'الخصومات', 'tag') : '',
+      can('products') ? $vgLink('wheel.php', 'wheel', 'عجلة الحظ', 'gift') : '',
   ]) ?>
   <?= $vgGroup('المنتجات والمخزون', 'box', [
       can('products') ? $vgLink('products.php', 'products', 'المنتجات', 'box') : '',

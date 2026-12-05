@@ -18,7 +18,7 @@ const PUBLIC = ['/', '/shop', '/planner', '/about', '/faq', '/contact', '/cart',
   '/offline.html', '/robots.txt', '/sitemap.xml', '/llms.txt', '/manifest.webmanifest', '/meta-feed.php',
   '/push-key.php', '/order-status.php', '/admin/login.php', '/admin/staff_login.php'];
 const ADMIN = ['dashboard', 'index', 'products', 'product_form', 'inventory', 'leads', 'customers',
-  'staff', 'staff_orders', 'attendance', 'insights', 'hero', 'discounts', 'settings', 'account', 'notify'];
+  'staff', 'staff_orders', 'attendance', 'insights', 'hero', 'discounts', 'wheel', 'settings', 'account', 'notify'];
 // These need MySQL / a working OpenSSL config, so demo mode (SQLite) throws on them. They are still
 // baselined (any change in output is flagged) but their 500 / PHP error text is not treated as a failure.
 const DEMO_LIMITED = new Set(['/admin/attendance.php', '/admin/hero.php', '/admin/discounts.php', '/admin/notify.php']);

@@ -117,47 +117,47 @@
   "/admin/dashboard.php": {
     "status": 200,
     "loc": "",
-    "hash": "623ae85827f5"
+    "hash": "2652d18aa5e8"
   },
   "/admin/index.php": {
     "status": 200,
     "loc": "",
-    "hash": "81ae7937ed9f"
+    "hash": "99a76d75d46d"
   },
   "/admin/products.php": {
     "status": 200,
     "loc": "",
-    "hash": "abc64074fb34"
+    "hash": "4e77240b92fe"
   },
   "/admin/product_form.php": {
     "status": 200,
     "loc": "",
-    "hash": "666847e3093d"
+    "hash": "1e4f2b125bfe"
   },
   "/admin/inventory.php": {
     "status": 200,
     "loc": "",
-    "hash": "a6b03846fdda"
+    "hash": "309e3af9982c"
   },
   "/admin/leads.php": {
     "status": 200,
     "loc": "",
-    "hash": "43111a4d8012"
+    "hash": "9270469bb9cb"
   },
   "/admin/customers.php": {
     "status": 200,
     "loc": "",
-    "hash": "6dc05f3b5e98"
+    "hash": "ca910be1af9d"
   },
   "/admin/staff.php": {
     "status": 200,
     "loc": "",
-    "hash": "9de9fae0b4bc"
+    "hash": "7900903cbb11"
   },
   "/admin/staff_orders.php": {
     "status": 200,
     "loc": "",
-    "hash": "2065f0a86f7b"
+    "hash": "e047c08c5c18"
   },
   "/admin/attendance.php": {
     "status": 500,
@@ -167,7 +167,7 @@
   "/admin/insights.php": {
     "status": 200,
     "loc": "",
-    "hash": "f9d4f3a94a33"
+    "hash": "80c670938b2f"
   },
   "/admin/hero.php": {
     "status": 500,
@@ -179,15 +179,20 @@
     "loc": "",
     "hash": "da39a3ee5e6b"
   },
+  "/admin/wheel.php": {
+    "status": 200,
+    "loc": "",
+    "hash": "0b584b8c2156"
+  },
   "/admin/settings.php": {
     "status": 200,
     "loc": "",
-    "hash": "e91b6f8ab271"
+    "hash": "602d4f355078"
   },
   "/admin/account.php": {
     "status": 200,
     "loc": "",
-    "hash": "cde28cb59811"
+    "hash": "ca61f735ec4f"
   },
   "/admin/notify.php": {
     "status": 500,
