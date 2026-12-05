@@ -76,6 +76,8 @@ require __DIR__ . '/includes/layout_top.php';
 .wh-wa:focus-visible,.wh-tabs a:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .wh-tbl{width:100%;overflow-x:auto}
 .wh-tbl td,.wh-tbl th{white-space:nowrap}
+/* The admin theme makes th sticky; inside this scrolling wrapper that pins the header over the first row. */
+.wh-tbl th{position:static}
 @media(max-width:560px){.wh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-kpi .vl{font-size:20px}}
 html[data-theme=dark] .wh-kpi,html[data-theme=dark] .wh-tabs a:not(.on){background:transparent;border-color:rgba(255,255,255,.14);color:inherit}
 html[data-theme=dark] .wh-kpi .vl{color:inherit}
