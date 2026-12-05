@@ -610,7 +610,7 @@ var VGA_T={
   rsSave:'حفظ كلمة المرور',rsBack:'رجوع لتسجيل الدخول',rsDone:'تم تغيير كلمة المرور وتسجيل دخولك',
   er:{
    bad_email:'البريد الإلكتروني غير صحيح',bad_login_id:'اكتب بريدك الإلكتروني (أو رقم موبايل صحيح لو حسابك قديم)',
-   bad_login:'البيانات أو كلمة المرور غير صحيحة',email_exists:'البريد ده مسجّل عندنا، سجّل دخولك',
+   bad_login:'البيانات أو كلمة المرور غير صحيحة',account_blocked:'الحساب ده موقوف. كلّمنا على واتساب ونساعدك.',email_exists:'البريد ده مسجّل عندنا، سجّل دخولك',
    name_required:'اكتب اسمك',pw_required:'اكتب كلمة المرور',bad_password:'كلمة المرور لازم تكون 10 أحرف على الأقل',
    bad_code:'الكود غير صحيح أو انتهت صلاحيته',code_required:'اكتب كود التحقق (6 أرقام)',
    email_failed:'تعذّر إرسال الإيميل. حاول تاني أو كلمنا على واتساب.',too_many:'محاولات كتير، حاول بعد شوية',
@@ -630,7 +630,7 @@ var VGA_T={
   rsSave:'Save password',rsBack:'Back to sign in',rsDone:'Password changed and you are signed in',
   er:{
    bad_email:'Invalid email address',bad_login_id:'Enter your email (or a valid mobile number for an older account)',
-   bad_login:'Wrong details or password',email_exists:'This email is already registered, please sign in',
+   bad_login:'Wrong details or password',account_blocked:'This account is suspended. Message us on WhatsApp and we will help.',email_exists:'This email is already registered, please sign in',
    name_required:'Please enter your name',pw_required:'Enter your password',bad_password:'Password must be at least 10 characters',
    bad_code:'Wrong or expired code',code_required:'Enter the 6-digit code',
    email_failed:'Could not send the email. Try again or contact us on WhatsApp.',too_many:'Too many attempts, try again later',

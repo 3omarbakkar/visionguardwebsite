@@ -13,6 +13,8 @@ try {
     $c = db()->query("SHOW COLUMNS FROM leads LIKE 'customer_id'")->fetch();
     $ready = ($t && $c);
 } catch (Throwable $e) { $ready = false; }
+require_once dirname(__DIR__) . '/api/_cust_block.php';
+$vgBlk = $ready && vg_cust_blocked_ensure(db()); // false = suspension column unavailable; the page then just hides the feature
 
 function wa_link($phone) {
     $p = preg_replace('/\D+/', '', (string)$phone);
@@ -82,6 +84,18 @@ if ($id > 0) {
 <label style="display:flex;flex-direction:column;gap:4px;font-size:13px">الموبايل<input name="phone" dir="ltr" value="<?= htmlspecialchars($cust['phone']) ?>" maxlength="20"></label>
 <button class="btn sm" type="submit">حفظ التعديل</button>
 </form>
+<?php if ($vgBlk): $vgIsBlk = (int)($cust['blocked'] ?? 0) === 1; ?>
+<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:<?= $vgIsBlk ? '#fef2f2' : '#f3f7fb' ?>;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+  <div>
+    <b>حالة الحساب:</b> <?= $vgIsBlk ? '<span style="color:#b91c1c;font-weight:700">موقوف</span>' : '<span style="color:#15803d;font-weight:700">شغّال</span>' ?>
+    <div class="muted" style="font-size:13px;margin-top:2px"><?= $vgIsBlk ? 'العميل مش بيقدر يسجّل دخول ولا يطلب ولا يستعيد كلمة المرور. طلباته وبياناته محفوظة.' : 'الإيقاف بيمنعه من الدخول والطلب من غير ما يمسح حاجة، وتقدر تفعّله في أي وقت.' ?></div>
+  </div>
+  <form method="post" action="customer_update.php" style="margin:0" onsubmit="return confirm('<?= $vgIsBlk ? 'تفعّل حساب العميل ده تاني؟' : 'توقف حساب العميل ده؟ هيتسجّل خروجه ومش هيقدر يدخل ولا يطلب.' ?>');">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$cust['id'] ?>"><input type="hidden" name="action" value="<?= $vgIsBlk ? 'unblock' : 'block' ?>">
+    <button class="btn sm <?= $vgIsBlk ? '' : 'danger' ?>" type="submit"><?= $vgIsBlk ? 'تفعيل الحساب' : 'إيقاف الحساب' ?></button>
+  </form>
+</div>
+<?php endif; ?>
 <form method="post" action="customer_update.php" style="margin-top:14px" onsubmit="return confirm('حذف حساب العميل ده؟ طلباته هتفضل محفوظة بدون حساب.');">
 <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$cust['id'] ?>"><input type="hidden" name="action" value="delete">
 <button class="btn sm danger" type="submit">حذف الحساب</button>
@@ -116,7 +130,7 @@ if ($id > 0) {
     exit;
 }
 
-$sql = "SELECT c.id, c.name, c.phone, c.created_at, c.last_login,
+$sql = "SELECT c.id, c.name, c.phone, c.created_at, c.last_login, " . ($vgBlk ? 'c.blocked' : '0') . " AS blocked,
                COUNT(l.id) AS orders, COALESCE(SUM(l.total), 0) AS total
         FROM customers c
         LEFT JOIN leads l ON l.customer_id = c.id AND l.type = 'order'";
@@ -139,7 +153,7 @@ $rows = $s->fetchAll(); if (!can('customer_contact')) { foreach ($rows as &$vgr)
   <tr><th>الاسم</th><th>الموبايل</th><th>الطلبات</th><th>إجمالي المشتريات</th><th>تاريخ التسجيل</th><th>آخر دخول</th><th></th></tr>
   <?php foreach ($rows as $r): ?>
   <tr>
-    <td><a href="customers.php?id=<?= (int)$r['id'] ?>"><?= htmlspecialchars($r['name']) ?></a></td>
+    <td><a href="customers.php?id=<?= (int)$r['id'] ?>"><?= htmlspecialchars($r['name']) ?></a><?php if ((int)($r['blocked'] ?? 0) === 1): ?> <span style="display:inline-block;padding:2px 9px;border-radius:99px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700">موقوف</span><?php endif; ?></td>
     <td class="muted" dir="ltr"><?= htmlspecialchars($r['phone']) ?></td>
     <td><?= (int)$r['orders'] ?></td>
     <td><?= number_format((float)$r['total']) ?> ج.م</td>

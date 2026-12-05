@@ -2,6 +2,7 @@
 // Customer accounts helper: session + tables. Included by customer.php and lead.php.
 require_once __DIR__ . '/../admin/includes/db.php';
 require_once __DIR__ . '/_stock.php';
+require_once __DIR__ . '/_cust_block.php';
 
 function vg_session() {
     if (session_status() === PHP_SESSION_ACTIVE) return;
@@ -66,6 +67,7 @@ function vg_boot() {
     if (!$c) {
         $pdo->exec("ALTER TABLE leads ADD COLUMN customer_id INT UNSIGNED NULL DEFAULT NULL");
     }
+    vg_cust_blocked_ensure($pdo);
     vg_schema_v2();
 }
 
@@ -84,7 +86,10 @@ function vg_current_customer() {
     $s = db()->prepare('SELECT id, name, phone, email FROM customers WHERE id = ?');
     $s->execute([(int)$_SESSION['cid']]);
     $row = $s->fetch(PDO::FETCH_ASSOC);
-    return $row ? vg_cust_public($row) : null;
+    if (!$row) return null;
+    // Suspended by the owner: end this session now, so they are signed out and cannot check out.
+    if (vg_cust_is_blocked(db(), (int)$row['id'])) { unset($_SESSION['cid']); return null; }
+    return vg_cust_public($row);
 }
 
 /** Customer fields that are safe to send to the browser. */

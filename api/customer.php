@@ -125,6 +125,7 @@ if ($action === 'google') {
         $grow = $gs->fetch(PDO::FETCH_ASSOC);
     }
     if (!$grow) vg_auth_out(['ok' => false, 'error' => 'server'], 500);
+    if (vg_cust_is_blocked($pdo, (int)$grow['id'])) vg_auth_out(['ok' => false, 'error' => 'account_blocked'], 403);
     session_regenerate_id(true);
     $_SESSION = ['cid' => (int)$grow['id']];
     $pdo->prepare('UPDATE customers SET last_login = NOW() WHERE id = ?')->execute([$grow['id']]);
@@ -192,6 +193,8 @@ if (!$row || !password_verify($pass, $row['pass_hash'])) {
     vg_auth_record($pdo, 'login', $key, $ip);
     vg_auth_out(['ok' => false, 'error' => 'bad_login'], 401);
 }
+// Suspended account (only said after the password was right, so this cannot be used to probe who has an account).
+if (vg_cust_is_blocked($pdo, (int)$row['id'])) vg_auth_out(['ok' => false, 'error' => 'account_blocked'], 403);
 // Successful login clears failed attempts for this identifier and rotates the session ID.
 $del = $pdo->prepare("DELETE FROM vg_auth_attempts WHERE action_name = 'login' AND phone_hash = ?");
 $del->execute([vg_auth_hash($key)]);
