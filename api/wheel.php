@@ -14,6 +14,23 @@ function vg_wheel_out(array $body, int $status = 200): void {
 }
 
 require_once __DIR__ . '/_wheel_cfg.php';
+
+/** The answer for someone who already spun: their first result plus whether the code can still be used
+ *  ('ok', 'used', 'cancelled', 'expired', or 'none' when the prize had no code). */
+function vg_wheel_again(PDO $pdo, array $row): array {
+    $state = 'none';
+    if ((string)$row['code'] !== '') {
+        $state = 'ok';
+        $q = $pdo->prepare('SELECT active, used_count FROM vg_promo_codes WHERE code = ?');
+        $q->execute([$row['code']]);
+        $p = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$p || (int)$p['active'] === 0) $state = 'cancelled';
+        elseif ((int)$p['used_count'] > 0) $state = 'used';
+        elseif ((string)$row['ends_at'] !== '' && (string)$row['ends_at'] < date('Y-m-d')) $state = 'expired';
+    }
+    return ['ok' => true, 'again' => true, 'segment' => (int)$row['segment'], 'percent' => (int)$row['percent'],
+        'code' => $row['code'], 'ends_at' => $row['ends_at'], 'state' => $state];
+}
 const VG_WHEEL_CODE_DAYS = 7;
 const VG_WHEEL_IP_PER_DAY = 3;
 
@@ -74,8 +91,7 @@ try {
     $s = $pdo->prepare('SELECT segment, percent, code, ends_at FROM vg_wheel_spins WHERE phone = ?');
     $s->execute([$phone]);
     if ($row = $s->fetch()) {
-        vg_wheel_out(['ok' => true, 'again' => true, 'segment' => (int)$row['segment'], 'percent' => (int)$row['percent'],
-            'code' => $row['code'], 'ends_at' => $row['ends_at']]);
+        vg_wheel_out(vg_wheel_again($pdo, $row));
     }
 
     // Limit new spins per network so one person cannot farm codes with made-up numbers.
@@ -119,8 +135,7 @@ try {
         $s = $pdo->prepare('SELECT segment, percent, code, ends_at FROM vg_wheel_spins WHERE phone = ?');
         $s->execute([$phone]);
         if ($row = $s->fetch()) {
-            vg_wheel_out(['ok' => true, 'again' => true, 'segment' => (int)$row['segment'], 'percent' => (int)$row['percent'],
-                'code' => $row['code'], 'ends_at' => $row['ends_at']]);
+            vg_wheel_out(vg_wheel_again($pdo, $row));
         }
     }
     error_log('Vision Guard wheel failed: ' . $e->getMessage());
