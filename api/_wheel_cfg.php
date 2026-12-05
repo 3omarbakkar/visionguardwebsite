@@ -49,3 +49,17 @@ function vg_wheel_save(PDO $pdo, bool $enabled, array $segments): void {
     $st->execute(['wheel_enabled', $enabled ? '1' : '0']);
     $st->execute(['wheel_segments', json_encode(array_values($segments))]);
 }
+
+/** Numbers the owner has barred from the wheel (admin/wheel.php). Created on first use. */
+function vg_wheel_blocked_init(PDO $pdo): void {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS vg_wheel_blocked (
+        phone VARCHAR(16) NOT NULL PRIMARY KEY,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) DEFAULT CHARSET=utf8mb4");
+}
+
+function vg_wheel_is_blocked(PDO $pdo, string $phone): bool {
+    $s = $pdo->prepare('SELECT 1 FROM vg_wheel_blocked WHERE phone = ?');
+    $s->execute([$phone]);
+    return (bool)$s->fetchColumn();
+}

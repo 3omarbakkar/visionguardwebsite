@@ -52,6 +52,26 @@ if ($id > 0) {
      &nbsp; <?php if ($cust['phone'] !== ''): ?><a class="btn sm" target="_blank" rel="noopener" href="<?= htmlspecialchars(wa_link($cust['phone'])) ?>">واتساب</a><?php endif; ?></p>
   <p class="muted">سجّل في: <?= htmlspecialchars($cust['created_at']) ?> &nbsp;|&nbsp; آخر دخول: <?= htmlspecialchars($cust['last_login'] ?: '—') ?></p>
   <p><b>عدد الطلبات:</b> <?= count($orders) ?> &nbsp;|&nbsp; <b>إجمالي المشتريات:</b> <?= number_format($sum) ?> ج.م</p>
+  <?php
+  // Spin-to-win result for this phone (read-only; controls are on the wheel page). Silent if the wheel was never used.
+  $vgwRow = null;
+  if ($cust['phone'] !== '' && can('products')) {
+      try {
+          if (db()->query("SHOW TABLES LIKE 'vg_wheel_spins'")->fetch()) {
+              $vgwQ = db()->prepare('SELECT s.percent, s.code, s.ends_at, COALESCE(p.used_count,0) used, COALESCE(p.active,1) code_on FROM vg_wheel_spins s LEFT JOIN vg_promo_codes p ON p.code = s.code WHERE s.phone = ?');
+              $vgwQ->execute([preg_replace('/\D+/', '', (string)$cust['phone'])]);
+              $vgwRow = $vgwQ->fetch(PDO::FETCH_ASSOC) ?: null;
+          }
+      } catch (Throwable $e) { $vgwRow = null; }
+  }
+  if ($vgwRow): ?>
+  <p><b>عجلة الحظ:</b>
+    <?php if ((int)$vgwRow['percent'] > 0): ?>
+      خصم <?= (int)$vgwRow['percent'] ?>% · الكود <span dir="ltr"><?= htmlspecialchars((string)$vgwRow['code']) ?></span> ·
+      <?= (int)$vgwRow['used'] > 0 ? 'اتستخدم' : ((int)$vgwRow['code_on'] === 0 ? 'ملغي' : ((string)$vgwRow['ends_at'] < date('Y-m-d') ? 'انتهى' : 'صالح لحد ' . htmlspecialchars((string)$vgwRow['ends_at']))) ?>
+    <?php else: ?>حظ أوفر<?php endif; ?>
+    &nbsp;<a class="btn sm secondary" href="wheel.php">تحكم من صفحة العجلة</a></p>
+  <?php endif; ?>
 </div>
 <?php if (can('customers_manage')): ?>
 <div class="card">

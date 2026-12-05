@@ -66,6 +66,10 @@ try {
         KEY idx_ip_time (ip_hash, created_at)
     ) DEFAULT CHARSET=utf8mb4");
 
+    // Barred by the owner: no spin and no result.
+    vg_wheel_blocked_init($pdo);
+    if (vg_wheel_is_blocked($pdo, $phone)) vg_wheel_out(['ok' => false, 'error' => 'blocked'], 403);
+
     // Already spun: return the first result, never a new prize.
     $s = $pdo->prepare('SELECT segment, percent, code, ends_at FROM vg_wheel_spins WHERE phone = ?');
     $s->execute([$phone]);

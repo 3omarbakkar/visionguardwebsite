@@ -39,8 +39,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($act === 'reset') {
             vg_wheel_save($pdo, $cur['enabled'], VG_WHEEL_DEFAULT_SEGMENTS);
             flash_set('رجّعت الجوايز للوضع الأصلي.', 'success');
+        } elseif (in_array($act, ['cancel', 'extend', 'respin', 'block', 'unblock'], true)) {
+            // ---- per-customer controls, keyed by phone ----
+            $phone = (string)($_POST['phone'] ?? '');
+            if (!preg_match('/^01[0125][0-9]{8}$/', $phone)) {
+                flash_set('رقم الموبايل مش صحيح.', 'error');
+            } else {
+                vg_wheel_blocked_init($pdo);
+                $spin = null;
+                if (db()->query("SHOW TABLES LIKE 'vg_wheel_spins'")->fetch()) {
+                    $q = $pdo->prepare('SELECT phone, code FROM vg_wheel_spins WHERE phone = ?');
+                    $q->execute([$phone]);
+                    $spin = $q->fetch(PDO::FETCH_ASSOC) ?: null;
+                }
+                $code = $spin ? (string)($spin['code'] ?? '') : '';
+                if ($act === 'unblock') {
+                    $pdo->prepare('DELETE FROM vg_wheel_blocked WHERE phone = ?')->execute([$phone]);
+                    flash_set('اتفك الحظر عن الرقم ' . $phone . '.', 'success');
+                } elseif ($act === 'block') {
+                    $pdo->beginTransaction();
+                    $pdo->prepare('INSERT IGNORE INTO vg_wheel_blocked (phone) VALUES (?)')->execute([$phone]);
+                    if ($code !== '') $pdo->prepare('UPDATE vg_promo_codes SET active = 0 WHERE code = ?')->execute([$code]);
+                    $pdo->commit();
+                    flash_set('الرقم ' . $phone . ' اتحظر من العجلة، وكوده (لو فيه) اتلغى.', 'success');
+                } elseif (!$spin) {
+                    flash_set('الرقم ده ملهوش لفّة.', 'error');
+                } elseif ($act === 'cancel') {
+                    if ($code === '') {
+                        flash_set('اللفّة دي من غير كود (حظ أوفر).', 'error');
+                    } else {
+                        $pdo->prepare('UPDATE vg_promo_codes SET active = 0 WHERE code = ?')->execute([$code]);
+                        flash_set('اتلغى الكود ' . $code . '.', 'success');
+                    }
+                } elseif ($act === 'extend') {
+                    if ($code === '') {
+                        flash_set('اللفّة دي من غير كود (حظ أوفر).', 'error');
+                    } else {
+                        $pdo->beginTransaction();
+                        $pdo->prepare('UPDATE vg_promo_codes SET ends_at = DATE_ADD(GREATEST(COALESCE(ends_at, CURDATE()), CURDATE()), INTERVAL 7 DAY), active = 1 WHERE code = ? AND used_count = 0')->execute([$code]);
+                        $n = $pdo->prepare('SELECT ends_at FROM vg_promo_codes WHERE code = ?');
+                        $n->execute([$code]);
+                        $newEnd = (string)$n->fetchColumn();
+                        if ($newEnd !== '') $pdo->prepare('UPDATE vg_wheel_spins SET ends_at = ? WHERE phone = ?')->execute([$newEnd, $phone]);
+                        $pdo->commit();
+                        flash_set('اتمدّد الكود ' . $code . ' لحد ' . $newEnd . '. (الكود المستخدم قبل كده ما بيتمدّدش.)', 'success');
+                    }
+                } elseif ($act === 'respin') {
+                    // Frees the number for a fresh spin. The old code is switched off so nobody ends up with two.
+                    $pdo->beginTransaction();
+                    if ($code !== '') $pdo->prepare('UPDATE vg_promo_codes SET active = 0 WHERE code = ?')->execute([$code]);
+                    $pdo->prepare('DELETE FROM vg_wheel_spins WHERE phone = ?')->execute([$phone]);
+                    $pdo->commit();
+                    flash_set('الرقم ' . $phone . ' يقدر يلفّ لفّة جديدة. كوده القديم اتلغى.', 'success');
+                }
+            }
         }
     } catch (Throwable $e) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
         error_log('Vision Guard admin wheel save failed: ' . $e->getMessage());
         flash_set('حصلت مشكلة وقت الحفظ. جرّب تاني.', 'error');
     }
@@ -66,15 +121,16 @@ try {
               SUM(s.created_at >= NOW() - INTERVAL 7 DAY) week,
               SUM(s.percent > 0) won,
               SUM(s.percent > 0 AND COALESCE(p.used_count,0) > 0) used,
-              SUM(s.percent > 0 AND COALESCE(p.used_count,0) = 0 AND s.ends_at >= CURDATE()) open_codes
+              SUM(s.percent > 0 AND COALESCE(p.used_count,0) = 0 AND COALESCE(p.active,1) = 1 AND s.ends_at >= CURDATE()) open_codes
             FROM vg_wheel_spins s LEFT JOIN vg_promo_codes p ON p.code = s.code")->fetch() ?: [];
         $byPrize = $pdo->query("SELECT percent, COUNT(*) c FROM vg_wheel_spins GROUP BY percent ORDER BY percent DESC")->fetchAll();
+        vg_wheel_blocked_init($pdo);
         $where = '';
-        if ($filter === 'open') $where = 'WHERE s.percent > 0 AND COALESCE(p.used_count,0) = 0 AND s.ends_at >= CURDATE()';
+        if ($filter === 'open') $where = 'WHERE s.percent > 0 AND COALESCE(p.used_count,0) = 0 AND COALESCE(p.active,1) = 1 AND s.ends_at >= CURDATE()';
         elseif ($filter === 'used') $where = 'WHERE s.percent > 0 AND COALESCE(p.used_count,0) > 0';
         elseif ($filter === 'none') $where = 'WHERE s.percent = 0';
-        $rows = $pdo->query("SELECT s.phone, s.percent, s.code, s.ends_at, s.created_at, COALESCE(p.used_count,0) used
-            FROM vg_wheel_spins s LEFT JOIN vg_promo_codes p ON p.code = s.code
+        $rows = $pdo->query("SELECT s.phone, s.percent, s.code, s.ends_at, s.created_at, COALESCE(p.used_count,0) used, COALESCE(p.active,1) code_on, (b.phone IS NOT NULL) blocked
+            FROM vg_wheel_spins s LEFT JOIN vg_promo_codes p ON p.code = s.code LEFT JOIN vg_wheel_blocked b ON b.phone = s.phone
             $where ORDER BY s.created_at DESC LIMIT 300")->fetchAll();
     }
 } catch (Throwable $e) {
@@ -115,6 +171,13 @@ require __DIR__ . '/includes/layout_top.php';
 .wh-tbl{width:100%;overflow-x:auto}
 .wh-tbl td,.wh-tbl th{white-space:nowrap}
 .wh-ctl{margin-bottom:16px}
+.wh-act{display:flex;gap:6px;flex-wrap:nowrap;margin:0}
+.wh-act button{padding:5px 11px;border:1px solid #d9e2ee;border-radius:99px;background:#fff;color:#0f1b2d;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wh-act button:hover{border-color:#0667a5;color:#0667a5}
+.wh-act button.wh-danger{color:#b91c1c;border-color:#f1c4c4}
+.wh-act button.wh-danger:hover{background:#fee2e2;border-color:#b91c1c;color:#b91c1c}
+.wh-act button:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+html[data-theme=dark] .wh-act button{background:transparent;color:inherit;border-color:rgba(255,255,255,.2)}
 .wh-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .wh-num{width:96px;min-height:38px;padding:0 10px;text-align:center;font:inherit}
 .wh-sw{position:relative;display:inline-flex;align-items:center;cursor:pointer}
@@ -205,12 +268,13 @@ html[data-theme=dark] .wh-kpi .vl{color:inherit}
   <?php else: ?>
   <div class="wh-tbl">
   <table>
-    <thead><tr><th>التاريخ</th><th>الموبايل</th><th>الجايزة</th><th>الكود</th><th>الحالة</th><th></th></tr></thead>
+    <thead><tr><th>التاريخ</th><th>الموبايل</th><th>الجايزة</th><th>الكود</th><th>الحالة</th><th></th><th>تحكم</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r):
       $p = (int)$r['percent']; $code = (string)($r['code'] ?? ''); $ends = (string)($r['ends_at'] ?? '');
       if ($p <= 0) { $st = ['none', 'حظ أوفر']; }
       elseif ((int)$r['used'] > 0) { $st = ['used', 'اتستخدم ✓']; }
+      elseif ((int)$r['code_on'] === 0) { $st = ['exp', 'ملغي']; }
       elseif ($ends !== '' && $ends < $today) { $st = ['exp', 'انتهى']; }
       else { $st = ['open', 'صالح لحد ' . date('d/m', strtotime($ends))]; }
       $msg = $st[0] === 'open'
@@ -222,8 +286,25 @@ html[data-theme=dark] .wh-kpi .vl{color:inherit}
         <td dir="ltr" style="text-align:start"><?= vgw_h($r['phone']) ?></td>
         <td><?= $p > 0 ? 'خصم ' . $p . '%' : '—' ?></td>
         <td class="wh-code"><?= $code !== '' ? vgw_h($code) : '—' ?></td>
-        <td><span class="wh-st <?= $st[0] ?>"><?= vgw_h($st[1]) ?></span></td>
+        <td><span class="wh-st <?= $st[0] ?>"><?= vgw_h($st[1]) ?></span><?php if ((int)$r['blocked'] === 1): ?> <span class="wh-st exp" style="background:#fee2e2;color:#b91c1c">محظور</span><?php endif; ?></td>
         <td><?php if ($st[0] !== 'used'): ?><a class="wh-wa" href="<?= vgw_h(vgw_wa($r['phone'], $msg)) ?>" target="_blank" rel="noopener">واتساب</a><?php endif; ?></td>
+        <td>
+          <form method="post" class="wh-act">
+            <?= csrf_field() ?><input type="hidden" name="phone" value="<?= vgw_h($r['phone']) ?>">
+            <?php if ($code !== '' && (int)$r['used'] === 0 && (int)$r['code_on'] === 1 && $ends >= $today): ?>
+              <button type="submit" name="act" value="cancel" onclick="return confirm('تلغي الكود <?= vgw_h($code) ?>؟')">إلغاء الكود</button>
+            <?php endif; ?>
+            <?php if ($code !== '' && (int)$r['used'] === 0): ?>
+              <button type="submit" name="act" value="extend" onclick="return confirm('تمدّد الكود 7 أيام؟')">تمديد ٧ أيام</button>
+            <?php endif; ?>
+            <button type="submit" name="act" value="respin" onclick="return confirm('تسمح للرقم ده بلفّة جديدة؟ كوده القديم هيتلغي.')">لفّة جديدة</button>
+            <?php if ((int)$r['blocked'] === 1): ?>
+              <button type="submit" name="act" value="unblock">فك الحظر</button>
+            <?php else: ?>
+              <button type="submit" name="act" value="block" class="wh-danger" onclick="return confirm('تحظر الرقم ده من العجلة؟ كوده هيتلغي.')">حظر</button>
+            <?php endif; ?>
+          </form>
+        </td>
       </tr>
     <?php endforeach; ?>
     </tbody>
@@ -231,6 +312,16 @@ html[data-theme=dark] .wh-kpi .vl{color:inherit}
   </div>
   <?php if (count($rows) >= 300): ?><p class="muted">بيظهر آخر ٣٠٠ نتيجة بس.</p><?php endif; ?>
   <?php endif; ?>
+</div>
+
+<div class="card wh-ctl">
+  <h3 style="margin-top:0">حظر رقم من العجلة</h3>
+  <p class="muted" style="margin-top:0">اكتب رقم موبايل عايز تمنعه من اللفّ (حتى لو لسه ما لفّش). فك الحظر من الجدول فوق جنب الرقم.</p>
+  <form method="post" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center" onsubmit="return confirm('تحظر الرقم ده من العجلة؟')">
+    <?= csrf_field() ?><input type="hidden" name="act" value="block">
+    <input name="phone" dir="ltr" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" required style="width:180px;min-height:40px">
+    <button class="btn secondary" type="submit">حظر الرقم</button>
+  </form>
 </div>
 <?php endif; ?>
 

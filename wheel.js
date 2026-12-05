@@ -33,6 +33,7 @@
     badPh:  ['اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).', 'Please enter a valid Egyptian mobile number (11 digits, starts with 01).'],
     many:   ['محاولات كتير من نفس الشبكة النهارده. جرّب بكرة.', 'Too many spins from this network today. Try again tomorrow.'],
     closed: ['العجلة مقفولة دلوقتي. تابعنا قريب 🎁', 'The wheel is closed right now. Check back soon 🎁'],
+    blocked: ['مش متاح تشارك في العجلة بالرقم ده. كلّمنا على واتساب لو محتاج مساعدة.', 'This number cannot take part in the wheel. Message us on WhatsApp if you need help.'],
     fail:   ['حصلت مشكلة. جرّب تاني بعد شوية.', 'Something went wrong. Please try again shortly.'],
     win:    ['مبروك! كسبت خصم', 'You won'],
     off:    ['', ' off'],
@@ -194,7 +195,7 @@
         .then(function (res) {
           if (!res || res.ok !== true) {
             btn.disabled = false;
-            err.textContent = res && res.error === 'bad_phone' ? t('badPh') : res && res.error === 'too_many' ? t('many') : res && res.error === 'closed' ? t('closed') : t('fail');
+            err.textContent = res && res.error === 'bad_phone' ? t('badPh') : res && res.error === 'too_many' ? t('many') : res && res.error === 'closed' ? t('closed') : res && res.error === 'blocked' ? t('blocked') : t('fail');
             return;
           }
           var v = { segment: +res.segment, percent: +res.percent, code: res.code || null, ends_at: res.ends_at || null };
