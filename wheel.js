@@ -45,6 +45,7 @@
     lose:   ['المرة دي ما جاتش 🙁', 'Not this time 🙁'],
     loseP:  ['ولا يهمك، تقدر تكلمنا على واتساب ونساعدك تختار أنسب نظام بأحسن سعر.', 'Message us on WhatsApp and we will help you pick the right system at the best price.'],
     again:  ['انت لفّيت قبل كده بالرقم ده، ودي نتيجتك:', 'You already spun with this number. Your result:'],
+    dead:   ['الكود ده مبقاش صالح (اتستخدم أو انتهى أو اتلغى). كلّمنا على واتساب ونساعدك.', 'This code is no longer valid (used, expired or cancelled). Message us on WhatsApp and we will help.'],
     close:  ['إغلاق', 'Close']
   };
   function t(k) { return T[k][ar() ? 0 : 1]; }
@@ -125,7 +126,13 @@
 
   function resultHtml(v, again) {
     var h = again ? '<p>' + esc(t('again')) + '</p>' : '';
-    if (v.percent > 0 && v.code) {
+    if (v.percent > 0 && v.code && v.dead) {
+      // Code was used, cancelled or has expired: show it struck through with a plain explanation.
+      h += '<h2>' + esc(t('win')) + ' <span class="vgw-big">' + (+v.percent) + '%</span>' + esc(t('off')) + '</h2>' +
+        '<div class="vgw-code" style="opacity:.55"><b style="text-decoration:line-through">' + esc(v.code) + '</b></div>' +
+        '<p>' + esc(t('dead')) + '</p>' +
+        '<a class="vgw-go" style="display:grid;place-items:center;text-decoration:none" href="https://wa.me/201105006854" target="_blank" rel="noopener">WhatsApp</a>';
+    } else if (v.percent > 0 && v.code) {
       h += '<h2>' + esc(t('win')) + ' <span class="vgw-big">' + (+v.percent) + '%</span>' + esc(t('off')) + '</h2>' +
         '<div class="vgw-code"><b>' + esc(v.code) + '</b><button type="button" class="vgw-copy">' + esc(t('copy')) + '</button></div>' +
         '<p>' + esc(t('use')) + (v.ends_at ? '<br>' + esc(t('until')) + ' ' + esc(v.ends_at) : '') + '</p>' +
@@ -175,7 +182,17 @@
     document.addEventListener('keydown', onKey);
 
     var prev = load();
-    if (prev) { rotNow = restAngle(prev.segment); setRot(rotNow, 0); showResult(prev, false); return; }
+    if (prev) {
+      rotNow = restAngle(prev.segment); setRot(rotNow, 0); showResult(prev, false);
+      // The code may have been used, cancelled or expired since; check it (no phone number needed) and say so.
+      if (prev.code) {
+        fetch('/api/promo.php?code=' + encodeURIComponent(prev.code), { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (back && j && j.ok === false) { prev.dead = true; showResult(prev, false); } })
+          .catch(function () {});
+      }
+      return;
+    }
 
     var side = back.querySelector('.vgw-side');
     side.innerHTML = formHtml();
@@ -199,6 +216,7 @@
             return;
           }
           var v = { segment: +res.segment, percent: +res.percent, code: res.code || null, ends_at: res.ends_at || null };
+          if (res.state && res.state !== 'ok' && res.state !== 'none') v.dead = true;
           save(v);
           var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
           var jitter = (Math.random() * 2 - 1) * 15;
